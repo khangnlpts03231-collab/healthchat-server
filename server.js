@@ -21,19 +21,25 @@ app.get("/health", (_req, res) => {
 
 app.post("/api/chat", async (req, res) => {
   try {
-    const apiKey = process.env.DEEPSEEK_API_KEY;
+    const deepseekKey = (process.env.DEEPSEEK_API_KEY || "").trim();
+    const openrouterKey = (process.env.OPENROUTER_API_KEY || "").trim();
+    const apiKey = (openrouterKey || deepseekKey).trim();
+
     if (!apiKey) {
       return res.status(500).json({
-        error: "Missing DEEPSEEK_API_KEY in .env"
+        error: "Missing API key in .env",
+        details: "Set DEEPSEEK_API_KEY or OPENROUTER_API_KEY"
       });
     }
 
-    const isOpenRouterKey = apiKey.startsWith("sk-or-v1");
+    const isOpenRouterKey = !!openrouterKey || apiKey.startsWith("sk-or-v1");
     const url = isOpenRouterKey
       ? "https://openrouter.ai/api/v1/chat/completions"
       : "https://api.deepseek.com/v1/chat/completions";
     const payload = {
-      model: isOpenRouterKey ? "deepseek/deepseek-chat" : "deepseek-chat",
+      model: isOpenRouterKey
+        ? (process.env.OPENROUTER_MODEL || "deepseek/deepseek-chat")
+        : (process.env.DEEPSEEK_MODEL || "deepseek-chat"),
       messages: req.body.messages
     };
     const headers = isOpenRouterKey
